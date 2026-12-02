@@ -30,15 +30,23 @@ for days_back in range(1, 8):
     print(f"Saved BSE Bhavcopy for {date_str}")
     break
 
-# 2. Fetch & Unzip NSE CM-UDiFF Common Bhavcopy
+# 2. Fetch & Unzip NSE CM-UDiFF Common Bhavcopy (with session cookies)
+session = requests.Session()
+session.headers.update(headers)
+try:
+  session.get("https://www.nseindia.com/all-reports", timeout=15)
+except Exception as e:
+  print(f"NSE cookie warmup note: {e}")
+
 for days_back in range(1, 8):
   date_str = (datetime.now() - timedelta(days=days_back)).strftime("%Y%m%d")
   nse_url = f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{date_str}_F_0000.csv.zip"
-  res = requests.get(
+  res = session.get(
       nse_url,
-      headers={**headers, "Referer": "https://www.nseindia.com/all-reports"},
+      headers={"Referer": "https://www.nseindia.com/all-reports"},
       timeout=30,
   )
+  print(f"NSE {date_str} -> HTTP {res.status_code}")
   if res.status_code == 200 and zipfile.is_zipfile(io.BytesIO(res.content)):
     with zipfile.ZipFile(io.BytesIO(res.content)) as z:
       csv_name = z.namelist()[0]
