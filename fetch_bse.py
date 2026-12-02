@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta
 import io
 import zipfile
+from zoneinfo import ZoneInfo
 import requests
+
+IST = ZoneInfo("Asia/Kolkata")
+now_ist = datetime.now(IST)
 
 headers = {
     "User-Agent": (
@@ -12,9 +16,9 @@ headers = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# 1. Fetch BSE Equity UDiFF CSV
-for days_back in range(1, 8):
-  date_str = (datetime.now() - timedelta(days=days_back)).strftime("%Y%m%d")
+# 1. Fetch BSE Equity UDiFF CSV (checks today first via days_back = 0)
+for days_back in range(0, 8):
+  date_str = (now_ist - timedelta(days=days_back)).strftime("%Y%m%d")
   bse_url = f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{date_str}_F_0000.CSV"
   res = requests.get(
       bse_url,
@@ -30,27 +34,25 @@ for days_back in range(1, 8):
     print(f"Saved BSE Bhavcopy for {date_str}")
     break
 
-# 2. Fetch & Unzip NSE CM-UDiFF Common Bhavcopy (with session cookies)
+# 2. Fetch & Unzip NSE CM-UDiFF Common Bhavcopy (checks today first)
 session = requests.Session()
 session.headers.update(headers)
 try:
   session.get("https://www.nseindia.com/all-reports", timeout=15)
-except Exception as e:
-  print(f"NSE cookie warmup note: {e}")
+except Exception:
+  pass
 
-for days_back in range(1, 8):
-  date_str = (datetime.now() - timedelta(days=days_back)).strftime("%Y%m%d")
+for days_back in range(0, 8):
+  date_str = (now_ist - timedelta(days=days_back)).strftime("%Y%m%d")
   nse_url = f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{date_str}_F_0000.csv.zip"
   res = session.get(
       nse_url,
       headers={"Referer": "https://www.nseindia.com/all-reports"},
       timeout=30,
   )
-  print(f"NSE {date_str} -> HTTP {res.status_code}")
   if res.status_code == 200 and zipfile.is_zipfile(io.BytesIO(res.content)):
     with zipfile.ZipFile(io.BytesIO(res.content)) as z:
-      csv_name = z.namelist()[0]
-      csv_text = z.read(csv_name).decode("utf-8")
+      csv_text = z.read(z.namelist()[0]).decode("utf-8")
       if "ISIN" in csv_text[:500]:
         with open("nse_latest.csv", "w", encoding="utf-8") as f:
           f.write(csv_text)
