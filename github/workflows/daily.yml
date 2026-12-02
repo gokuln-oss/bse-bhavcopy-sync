@@ -1,0 +1,26 @@
+name: Daily BSE ISIN Sync
+
+on:
+  schedule:
+    - cron: '0 3 * * 1-6'   # Runs at 08:30 AM IST (Mon-Sat)
+  workflow_dispatch:         # Lets you click "Run workflow" manually anytime
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - run: python fetch_bse.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add bse_latest.csv
+          git commit -m "Update BSE Bhavcopy" || exit 0
+          git push
