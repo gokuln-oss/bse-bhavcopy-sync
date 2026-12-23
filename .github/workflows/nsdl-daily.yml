@@ -33,6 +33,14 @@ jobs:
 
       - name: Commit updated NSDL CSV
         run: |
+          CSV_FILE=$(find . -maxdepth 3 -name "*nsdl_master_latest.csv" -print -quit)
+          if [ -z "$CSV_FILE" ]; then
+            echo "ERROR: nsdl_master_latest.csv not found!"
+            exit 1
+          fi
+          if [ "$CSV_FILE" != "./nsdl_master_latest.csv" ]; then
+            cp "$CSV_FILE" ./nsdl_master_latest.csv
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add nsdl_master_latest.csv
