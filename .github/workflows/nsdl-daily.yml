@@ -1,0 +1,39 @@
+name: Daily NSDL Bond Master
+
+on:
+  schedule:
+    - cron: '30 17 * * *' # 17:30 UTC = 11:00 PM IST every night
+  workflow_dispatch:       # Lets you click "Run workflow" manually to test
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-nsdl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install -U pip openpyxl
+          pip install playwright && playwright install chromium
+
+      - name: Run NSDL fetch script
+        env:
+          NSDL_OUTPUT_DIR: .
+          HEADLESS: 'true'
+        run: python fetch_nsdl_master.py
+
+      - name: Commit updated NSDL CSV
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add nsdl_master_latest.csv
+          git diff --cached --quiet || (git commit -m "Update NSDL Bond Master" && git push)
