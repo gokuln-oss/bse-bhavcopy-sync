@@ -22,14 +22,14 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -U pip openpyxl
-          pip install playwright && playwright install chromium
+          pip install -U pip openpyxl playwright
+          python -m playwright install --with-deps chromium
 
       - name: Run NSDL fetch script
         env:
           NSDL_OUTPUT_DIR: .
           HEADLESS: 'true'
-        run: python fetch_nsdl_master.py
+        run: xvfb-run --auto-servernum python fetch_nsdl_master.py
 
       - name: Commit updated NSDL CSV
         run: |
